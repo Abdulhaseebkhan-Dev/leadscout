@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LeadScout Dashboard</title>
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+
+<!-- License gate -->
+<div id="gate" class="gate hidden">
+  <form id="gate-form" class="gate-card" autocomplete="off">
+    <img src="icons/icon48.png" alt="" width="48" height="48">
+    <h1>Activate LeadScout</h1>
+    <p class="muted">Enter your license key to unlock the scraper, dashboard and exports.</p>
+    <input id="gate-key" type="text" placeholder="LS-XXXX-XXXX-XXXX" spellcheck="false" autofocus>
+    <div id="gate-error" class="error hidden"></div>
+    <button class="btn primary wide" type="submit">Activate</button>
+  </form>
+</div>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand"><img src="icons/icon32.png" alt="" width="28" height="28"><span>LeadScout</span></div>
+    <nav>
+      <button class="nav active" data-view="overview"><span class="ico">▦</span>Overview</button>
+      <button class="nav" data-view="scraper"><span class="ico">⌕</span>Scraper</button>
+      <button class="nav" data-view="data"><span class="ico">☰</span>Data <span id="nav-count" class="pill">0</span></button>
+      <button class="nav" data-view="license"><span class="ico">⚿</span>License</button>
+    </nav>
+    <div class="side-foot">
+      <div id="side-license" class="muted small"></div>
+      <div id="side-job" class="side-job hidden"><span class="dot"></span><span>Scraping…</span></div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- OVERVIEW -->
+    <section id="view-overview" class="view">
+      <header class="page-head"><h2>Overview</h2><p class="muted">Everything you've collected, stored locally in this browser.</p></header>
+      <div id="job-banner" class="banner hidden"></div>
+      <div class="stats" id="stats"></div>
+      <div class="grid2">
+        <div class="card"><h3>Leads collected · last 14 days</h3><div id="chart-days"></div></div>
+        <div class="card"><h3>By source</h3><div id="chart-source"></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>Top categories</h3><div id="top-cats"></div></div>
+        <div class="card"><h3>Recent jobs</h3><div id="recent-jobs"></div></div>
+      </div>
+    </section>
+
+    <!-- SCRAPER -->
+    <section id="view-scraper" class="view hidden">
+      <header class="page-head"><h2>Scraper</h2><p class="muted">Choose where to look, what to look for and where.</p></header>
+      <div class="grid-scraper">
+        <div class="card">
+          <h3>1 · Sources</h3>
+          <div class="sources">
+            <label class="source"><input type="checkbox" name="src" value="yelp" checked><span><b>Yelp</b><small>Search results + business pages</small></span></label>
+            <label class="source"><input type="checkbox" name="src" value="maps" checked><span><b>Google Maps</b><small>Map listings + place details</small></span></label>
+            <label class="source"><input type="checkbox" name="src" value="site"><span><b>Websites</b><small>Meta data, schema &amp; contact details</small></span></label>
+          </div>
+
+          <h3>2 · Target</h3>
+          <div class="row2">
+            <label class="field"><span>Keyword / service</span><input id="in-keyword" type="text" placeholder="e.g. dentist, plumber, coffee shop"></label>
+            <label class="field"><span>Location</span><input id="in-location" type="text" placeholder="e.g. Austin, TX"></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Max results per source</span><input id="in-max" type="number" min="1" max="300" value="40"></label>
+            <label class="field check"><input id="in-deep" type="checkbox" checked><span>Deep details<small>Open each listing for phone, address &amp; website (slower, more complete)</small></span></label>
+          </div>
+          <label class="field" id="urls-wrap"><span>Website URLs <em class="muted">(optional – one per line; leave empty to discover sites from keyword + location)</em></span>
+            <textarea id="in-urls" rows="4" placeholder="https://example.com&#10;https://another-business.com"></textarea>
+          </label>
+
+          <div class="actions">
+            <button id="btn-start" class="btn primary">Start scraping</button>
+            <button id="btn-stop" class="btn danger hidden">Stop</button>
+            <span id="start-msg" class="error hidden"></span>
+          </div>
+          <p class="muted small">A separate browser window opens for Yelp / Maps — leave it open while the job runs. If a site asks you to verify you're human, complete it in that window and scraping resumes.</p>
+        </div>
+
+        <div class="card">
+          <h3>Live progress</h3>
+          <div id="progress"><p class="muted">No job running.</p></div>
+          <h3 class="mt">Activity log</h3>
+          <div id="log" class="log"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DATA -->
+    <section id="view-data" class="view hidden">
+      <header class="page-head"><h2>Data</h2><p class="muted" id="data-sub"></p></header>
+      <div class="toolbar">
+        <input id="q" type="search" placeholder="Search name, phone, category, address…">
+        <select id="f-source"><option value="">All sources</option><option value="yelp">Yelp</option><option value="maps">Google Maps</option><option value="site">Websites</option></select>
+        <label class="check-inline"><input type="checkbox" id="x-extra"> Include source / keyword / date columns</label>
+        <span class="spacer"></span>
+        <button class="btn" id="btn-copy" title="Copy as tab-separated text (paste into Excel / Sheets)">Copy</button>
+        <button class="btn" id="btn-csv">CSV</button>
+        <button class="btn primary" id="btn-xlsx">XLSX</button>
+        <button class="btn danger-ghost" id="btn-del">Delete selected</button>
+        <button class="btn danger-ghost" id="btn-clear">Clear all</button>
+      </div>
+      <div class="table-wrap">
+        <table id="tbl">
+          <thead><tr>
+            <th class="c-sel"><input type="checkbox" id="sel-all"></th>
+            <th data-sort="name">Business Name</th>
+            <th data-sort="phone">Phone Number</th>
+            <th data-sort="category">Category / Service</th>
+            <th data-sort="bizLink">Business Link</th>
+            <th data-sort="address">Address / Area</th>
+            <th data-sort="siteLink">Site Link</th>
+            <th data-sort="source">Source</th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div id="empty" class="empty hidden">No leads yet. Head to <b>Scraper</b> to collect some.</div>
+      </div>
+      <div class="pager"><button class="btn" id="pg-prev">‹ Prev</button><span id="pg-info" class="muted"></span><button class="btn" id="pg-next">Next ›</button></div>
+    </section>
+
+    <!-- LICENSE -->
+    <section id="view-license" class="view hidden">
+      <header class="page-head"><h2>License</h2><p class="muted">Manage the key used to unlock this extension.</p></header>
+      <div class="card narrow" id="license-card"></div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="lib/xlsx.full.min.js"></script>
+<script src="lib/common.js"></script>
+<script src="lib/license.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>
